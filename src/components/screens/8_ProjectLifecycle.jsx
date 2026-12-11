@@ -11,11 +11,9 @@ import {
   Activity, 
   AlertTriangle, 
   CheckCircle2, 
-  Clock, 
   ArrowRight, 
   Layers, 
   Zap,
-  Inbox,
   Loader2
 } from 'lucide-react';
 
@@ -154,6 +152,11 @@ export const ProjectLifecycle = () => {
             <div className="space-y-3">
               {project.milestones.map((m) => {
                 const isDone = m.status === 'COMPLETED';
+                const statusBadgeLabel = m.progress
+                  ? `${m.progress}%`
+                  : m.status === 'IN_PROGRESS'
+                  ? "In Progress"
+                  : "Pending";
 
                 return (
                   <div 
@@ -164,8 +167,8 @@ export const ProjectLifecycle = () => {
                         : 'saas-card'
                     }`}
                   >
-                    <div className="space-y-1">
-                      <div className="flex items-center space-x-2">
+                    <div className="space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-2">
                         <span className="text-xs font-mono font-bold text-amber-300 bg-black/40 px-2 py-0.5 rounded border border-white/[0.06]">{m.id}</span>
                         <h4 className="text-xs font-bold text-white">{m.title}</h4>
                         {isDone ? (
@@ -174,12 +177,22 @@ export const ProjectLifecycle = () => {
                           </span>
                         ) : (
                           <span className="text-[10px] px-2 py-0.5 rounded-md bg-blue-500/20 text-blue-300 font-bold border border-blue-500/30">
-                            {m.progress ? `${m.progress}%` : "Pending"}
+                            {statusBadgeLabel}
                           </span>
                         )}
                       </div>
-                      {m.dueDate && (
-                        <p className="text-[11px] text-slate-400 font-mono">Target Date: {m.dueDate}</p>
+                      {m.description && (
+                        <p className="text-xs text-slate-300 leading-relaxed font-normal">{m.description}</p>
+                      )}
+                      {m.deliverable && (
+                        <p className="text-[11px] text-teal-300/90 font-medium">Deliverable: {m.deliverable}</p>
+                      )}
+                      {(m.dueDate || m.completedAt) && (
+                        <p className="text-[11px] text-slate-400 font-mono">
+                          {m.dueDate
+                            ? `Target Date: ${m.dueDate}`
+                            : `Completed: ${new Date(m.completedAt).toLocaleDateString()}`}
+                        </p>
                       )}
                     </div>
 

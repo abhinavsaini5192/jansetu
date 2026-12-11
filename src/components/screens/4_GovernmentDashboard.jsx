@@ -3,28 +3,19 @@ import { useNavigate } from 'react-router-dom';
 import { useJanSetu } from '../../context/JanSetuContext';
 import { useGovernmentQueue } from '../../hooks/useGovernmentQueue';
 import { Badge } from '../common/Badge';
-import { StatCard } from '../common/StatCard';
-import { LoadingState } from '../states/LoadingState';
 import { EmptyState } from '../states/EmptyState';
 import { ErrorState } from '../states/ErrorState';
 import { SkeletonCard } from '../states/SkeletonCard';
 import { 
   ShieldCheck, 
   CheckCircle2, 
-  XCircle, 
-  AlertTriangle, 
   MapPin, 
-  Users, 
-  Building2, 
   ArrowRight, 
   Filter, 
-  FileCheck,
   Inbox,
   Loader2,
-  Calendar,
   Sparkles,
   Search,
-  CheckCircle,
   FileText
 } from 'lucide-react';
 import { getStatusDetails } from '../../config/lifecycleStatuses';
@@ -92,9 +83,15 @@ export const GovernmentDashboard = () => {
     return (
       (item.title || "").toLowerCase().includes(q) ||
       (item.id || "").toLowerCase().includes(q) ||
-      (item.location?.district || "").toLowerCase().includes(q)
+      (item.reference_code || item.referenceCode || "").toLowerCase().includes(q) ||
+      (item.location?.district || item.district || "").toLowerCase().includes(q)
     );
   });
+
+  const activeSubmittedDate = activeChallenge?.submittedAt || activeChallenge?.submitted_at;
+  const activeAffected = activeChallenge?.affectedPopulation || activeChallenge?.affected_population;
+  const activeSubmitter = activeChallenge?.submittedBy || activeChallenge?.submitter_name;
+  const activePriority = activeChallenge?.priority || activeChallenge?.urgency;
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-in fade-in">
@@ -122,7 +119,7 @@ export const GovernmentDashboard = () => {
             </p>
           </div>
 
-          {activeChallenge && activeChallenge.status !== 'SUBMITTED' && (
+          {activeChallenge && !['SUBMITTED', 'REJECTED'].includes(activeChallenge.status) && (
             <button
               onClick={() => handleProceedToMatching(activeChallenge.id)}
               className="btn-saas-teal px-5 py-3 rounded-2xl text-xs font-bold flex items-center space-x-2 shrink-0 self-start md:self-center"
@@ -171,15 +168,15 @@ export const GovernmentDashboard = () => {
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-5">
                   <div className="space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-xs font-bold text-amber-400 bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-750 tracking-wider">
+                      <span className="font-mono text-xs font-bold text-amber-400 bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-700 tracking-wider">
                         {activeChallenge.id}
                       </span>
                       <Badge variant="primary" dot={true}>
                         {activeChallenge.domain || "General"}
                       </Badge>
-                      {activeChallenge.priority && (
+                      {activePriority && (
                         <Badge variant="warning">
-                          {activeChallenge.priority} Urgency
+                          {activePriority} Urgency
                         </Badge>
                       )}
                     </div>
@@ -197,21 +194,21 @@ export const GovernmentDashboard = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 text-xs">
                   <div className="p-4 rounded-2xl bg-slate-900/80 border border-white/[0.08] space-y-1 shadow-sm">
                     <span className="text-slate-400 block text-[10px] font-bold uppercase tracking-wider">Submitted By</span>
-                    <strong className="text-white block font-semibold truncate">{activeChallenge.submittedBy || "Community Citizen"}</strong>
+                    <strong className="text-white block font-semibold truncate">{activeSubmitter || "Community Citizen"}</strong>
                     <span className="text-slate-400 text-[11px] font-mono block">
-                      {activeChallenge.submittedAt ? new Date(activeChallenge.submittedAt).toLocaleDateString() : "Recently"}
+                      {activeSubmittedDate ? new Date(activeSubmittedDate).toLocaleDateString() : "Recently"}
                     </span>
                   </div>
 
                   <div className="p-4 rounded-2xl bg-slate-900/80 border border-white/[0.08] space-y-1 shadow-sm">
                     <span className="text-slate-400 block text-[10px] font-bold uppercase tracking-wider">Location Jurisdiction</span>
-                    <strong className="text-emerald-400 block font-semibold truncate">{activeChallenge.location?.district || "Jharkhand"}</strong>
-                    <span className="text-slate-400 text-[11px] block truncate">{activeChallenge.location?.block || "Block under survey"}</span>
+                    <strong className="text-emerald-400 block font-semibold truncate">{activeChallenge.location?.district || activeChallenge.district || "Jharkhand"}</strong>
+                    <span className="text-slate-400 text-[11px] block truncate">{activeChallenge.location?.block || activeChallenge.block || "Block under survey"}</span>
                   </div>
 
                   <div className="p-4 rounded-2xl bg-slate-900/80 border border-white/[0.08] space-y-1 shadow-sm">
                     <span className="text-slate-400 block text-[10px] font-bold uppercase tracking-wider">Affected Demographics</span>
-                    <strong className="text-amber-300 block font-semibold truncate">{activeChallenge.affectedPopulation || "Community Assessment"}</strong>
+                    <strong className="text-amber-300 block font-semibold truncate">{activeAffected || "Community Assessment"}</strong>
                     <span className="text-slate-400 text-[11px] block">Field impact estimate</span>
                   </div>
                 </div>
@@ -272,7 +269,7 @@ export const GovernmentDashboard = () => {
                       type="button"
                       disabled={isProcessing}
                       onClick={handleReject}
-                      className="btn-saas-secondary px-4 py-2.5 rounded-xl text-rose-300 hover:text-rose-200 hover:bg-rose-500/10 text-xs font-semibold disabled:opacity-50 transition-colors"
+                      className="btn-saas-danger inline-flex items-center justify-center px-4 py-2.5 rounded-xl text-xs font-semibold disabled:opacity-50"
                     >
                       Reject / Out of Scope
                     </button>
@@ -323,15 +320,21 @@ export const GovernmentDashboard = () => {
                   value={queueFilter}
                   onChange={(e) => setQueueFilter(e.target.value)}
                   placeholder="Filter queue by title or district..."
-                  className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-slate-900 border border-slate-750 text-white placeholder-slate-500 text-xs focus:outline-none focus:border-blue-500"
+                  className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-white placeholder-slate-500 text-xs focus:outline-none focus:border-blue-500"
                 />
               </div>
 
               {/* Queue Items */}
               <div className="space-y-2.5 max-h-[700px] overflow-y-auto pr-1">
-                {filteredQueue.map((item) => {
+                {filteredQueue.length === 0 ? (
+                  <p className="text-xs text-slate-400 text-center py-6">
+                    No matching reports found.
+                  </p>
+                ) : (
+                  filteredQueue.map((item) => {
                   const isSelected = activeChallenge?.id === item.id;
                   const statusDetails = getStatusDetails(item.status);
+                  const itemDate = item.submittedAt || item.submitted_at;
 
                   return (
                     <div 
@@ -340,7 +343,7 @@ export const GovernmentDashboard = () => {
                       className={`p-4 rounded-2xl border text-left cursor-pointer transition-all ${
                         isSelected 
                           ? 'bg-blue-600/15 border-blue-500/60 shadow-glow-sm ring-1 ring-blue-500/40' 
-                          : 'bg-slate-900/60 border-white/[0.06] hover:bg-slate-850 hover:border-white/[0.12]'
+                          : 'bg-slate-900/60 border-white/[0.06] hover:bg-slate-800/80 hover:border-white/[0.12]'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2 mb-1.5">
@@ -359,15 +362,15 @@ export const GovernmentDashboard = () => {
                       <div className="flex items-center justify-between text-[10px] text-slate-400 mt-2.5 pt-2 border-t border-white/[0.04]">
                         <span className="flex items-center space-x-1">
                           <MapPin className="w-3 h-3 text-emerald-400" />
-                          <span className="truncate max-w-[110px]">{item.location?.district || item.domain}</span>
+                          <span className="truncate max-w-[110px]">{item.location?.district || item.district || item.domain}</span>
                         </span>
                         <span className="text-slate-500 font-mono">
-                          {item.submittedAt ? new Date(item.submittedAt).toLocaleDateString() : ""}
+                          {itemDate ? new Date(itemDate).toLocaleDateString() : ""}
                         </span>
                       </div>
                     </div>
                   );
-                })}
+                }))}
               </div>
 
             </div>

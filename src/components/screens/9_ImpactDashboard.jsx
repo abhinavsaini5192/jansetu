@@ -10,13 +10,8 @@ import { ErrorState } from '../states/ErrorState';
 import { 
   Award, 
   CheckCircle2, 
-  Clock, 
-  Users, 
-  MapPin, 
   ShieldCheck, 
-  Star, 
   FileCheck, 
-  Inbox,
   Loader2
 } from 'lucide-react';
 import { 
@@ -122,7 +117,7 @@ export const ImpactDashboard = () => {
         />
 
         {showEvidenceModal && (
-          <div className="glass-card p-6 rounded-3xl border border-navy-700 space-y-4">
+          <div className="saas-panel p-6 rounded-3xl border border-white/[0.1] space-y-4">
             <h3 className="text-base font-bold text-white">Submit Field Impact Evidence</h3>
             <form onSubmit={handleEvidenceSubmit} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -134,7 +129,7 @@ export const ImpactDashboard = () => {
                     value={evidenceForm.villagesCovered}
                     onChange={e => setEvidenceForm({ ...evidenceForm, villagesCovered: e.target.value })}
                     placeholder="e.g., 4"
-                    className="w-full px-3 py-2 rounded-xl bg-navy-850 border border-navy-700 text-xs text-white"
+                    className="w-full px-3 py-2 rounded-xl saas-input text-xs"
                   />
                 </div>
                 <div>
@@ -145,12 +140,12 @@ export const ImpactDashboard = () => {
                     value={evidenceForm.beneficiariesReached}
                     onChange={e => setEvidenceForm({ ...evidenceForm, beneficiariesReached: e.target.value })}
                     placeholder="e.g., 850+ farmers"
-                    className="w-full px-3 py-2 rounded-xl bg-navy-850 border border-navy-700 text-xs text-white"
+                    className="w-full px-3 py-2 rounded-xl saas-input text-xs"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                   <label className="text-xs text-slate-300 font-semibold block mb-1">Baseline Metric (Before Intervention)</label>
                   <input
@@ -158,7 +153,7 @@ export const ImpactDashboard = () => {
                     value={evidenceForm.baselineMetric}
                     onChange={e => setEvidenceForm({ ...evidenceForm, baselineMetric: e.target.value })}
                     placeholder="e.g., 34% crop loss"
-                    className="w-full px-3 py-2 rounded-xl bg-navy-850 border border-navy-700 text-xs text-white"
+                    className="w-full px-3 py-2 rounded-xl saas-input text-xs"
                   />
                 </div>
                 <div>
@@ -168,7 +163,17 @@ export const ImpactDashboard = () => {
                     value={evidenceForm.postInterventionMetric}
                     onChange={e => setEvidenceForm({ ...evidenceForm, postInterventionMetric: e.target.value })}
                     placeholder="e.g., 9% residual loss"
-                    className="w-full px-3 py-2 rounded-xl bg-navy-850 border border-navy-700 text-xs text-white"
+                    className="w-full px-3 py-2 rounded-xl saas-input text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs text-slate-300 font-semibold block mb-1">Economic / Community Benefit</label>
+                  <input
+                    type="text"
+                    value={evidenceForm.economicBenefit}
+                    onChange={e => setEvidenceForm({ ...evidenceForm, economicBenefit: e.target.value })}
+                    placeholder="e.g., ₹12 Lakhs saved"
+                    className="w-full px-3 py-2 rounded-xl saas-input text-xs"
                   />
                 </div>
               </div>
@@ -177,14 +182,14 @@ export const ImpactDashboard = () => {
                 <button
                   type="button"
                   onClick={() => setShowEvidenceModal(false)}
-                  className="px-4 py-2 rounded-xl bg-navy-800 text-xs font-semibold text-slate-300"
+                  className="btn-saas-secondary px-4 py-2 rounded-xl text-xs font-semibold"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmittingEvidence}
-                  className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs"
+                  className="btn-saas-primary px-5 py-2 rounded-xl font-bold text-xs"
                 >
                   {isSubmittingEvidence ? "Submitting..." : "Save Evidence Record"}
                 </button>
@@ -197,6 +202,26 @@ export const ImpactDashboard = () => {
   }
 
   const chartData = impact.chartData || [];
+  const isVerified = Boolean(impact.isGovernmentVerified ?? impact.verified);
+  const baselineText = impact.baselineMetric || impact.baselineFluoride;
+  const outcomeText = impact.postInterventionMetric || impact.postInterventionFluoride;
+  const benefitValue =
+    impact.economicBenefit ||
+    (impact.dailyCleanWaterLiters
+      ? `${Number(impact.dailyCleanWaterLiters).toLocaleString()} L/day`
+      : "—");
+  const benefitTitle = impact.dailyCleanWaterLiters && !impact.economicBenefit ? "Clean Water Supply" : "Economic Benefit";
+  const benefitSubtitle = impact.dailyCleanWaterLiters && !impact.economicBenefit ? "Daily filtered output" : "Estimated preserved yield";
+  const dossierItems = Array.isArray(impact.evidenceDossier) && impact.evidenceDossier.length > 0
+    ? impact.evidenceDossier
+    : Array.isArray(impact.evidenceFiles)
+    ? impact.evidenceFiles.map(f => ({
+        title: f.name,
+        description: [f.size, f.date ? `Date: ${f.date}` : null].filter(Boolean).join(" • "),
+      }))
+    : [];
+  const verificationNotes = impact.verificationNotes || impact.verificationRemarks;
+  const verificationSignatory = impact.verificationSignatory || impact.verifiedBy;
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-in fade-in">
@@ -209,7 +234,7 @@ export const ImpactDashboard = () => {
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
               EVIDENCE-BASED IMPACT
             </span>
-            <span className="text-xs text-slate-400 font-mono">{challenge?.id || activeChallengeId}</span>
+            <span className="text-xs text-slate-400 font-mono">{challenge?.id || challengeId}</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-black text-white font-display tracking-tight">
             Measurable Societal Impact & Verification
@@ -219,7 +244,7 @@ export const ImpactDashboard = () => {
           </p>
         </div>
 
-        {impact.isGovernmentVerified ? (
+        {isVerified ? (
           <div className="flex items-center space-x-3 px-5 py-3 rounded-2xl bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 shadow-saas-card shrink-0">
             <Award className="w-6 h-6 text-emerald-400" />
             <div className="text-left">
@@ -258,20 +283,20 @@ export const ImpactDashboard = () => {
         />
         <StatCard 
           title="Beneficiaries Reached" 
-          value={impact.beneficiariesReached || "—"} 
+          value={impact.beneficiariesReached !== undefined ? impact.beneficiariesReached.toLocaleString() : "—"} 
           subtitle="Citizens impacted" 
           color="teal" 
         />
         <StatCard 
           title="Baseline vs Outcome" 
-          value={impact.postInterventionMetric || "—"} 
-          subtitle={impact.baselineMetric ? `Baseline: ${impact.baselineMetric}` : "Post-intervention"} 
+          value={outcomeText || "—"} 
+          subtitle={baselineText ? `Baseline: ${baselineText}` : "Post-intervention"} 
           color="rose" 
         />
         <StatCard 
-          title="Economic Benefit" 
-          value={impact.economicBenefit || "—"} 
-          subtitle="Estimated preserved yield" 
+          title={benefitTitle} 
+          value={benefitValue} 
+          subtitle={benefitSubtitle} 
           color="amber" 
         />
       </div>
@@ -305,7 +330,7 @@ export const ImpactDashboard = () => {
           )}
 
           {/* Evidence Dossier */}
-          {Array.isArray(impact.evidenceDossier) && impact.evidenceDossier.length > 0 && (
+          {dossierItems.length > 0 && (
             <div className="saas-card rounded-2xl p-6 sm:p-7 border border-white/[0.08] space-y-4">
               <h3 className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center space-x-2">
                 <FileCheck className="w-4 h-4 text-teal-400" />
@@ -313,7 +338,7 @@ export const ImpactDashboard = () => {
               </h3>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {impact.evidenceDossier.map((doc, idx) => (
+                {dossierItems.map((doc, idx) => (
                   <div key={idx} className="p-4 rounded-xl saas-panel border border-white/[0.08] space-y-2">
                     {doc.fileUrl && (
                       <img
@@ -322,7 +347,7 @@ export const ImpactDashboard = () => {
                         className="w-full h-32 rounded-xl object-cover border border-white/[0.08]"
                       />
                     )}
-                    <h5 className="text-xs font-bold text-white">{doc.title || `Evidence Artifact #${idx + 1}`}</h5>
+                    <h5 className="text-xs font-bold text-white break-words">{doc.title || `Evidence Artifact #${idx + 1}`}</h5>
                     {doc.description && (
                       <p className="text-[11px] text-slate-400 leading-relaxed font-normal">{doc.description}</p>
                     )}
@@ -347,8 +372,8 @@ export const ImpactDashboard = () => {
                   State Verification
                 </h3>
               </div>
-              <Badge variant={impact.isGovernmentVerified ? "success" : "warning"} size="sm" dot={true}>
-                {impact.isGovernmentVerified ? "Verified" : "Pending Review"}
+              <Badge variant={isVerified ? "success" : "warning"} size="sm" dot={true}>
+                {isVerified ? "Verified" : "Pending Review"}
               </Badge>
             </div>
 
@@ -357,22 +382,22 @@ export const ImpactDashboard = () => {
                 <Award className="w-8 h-8 text-emerald-400" />
               </div>
               <h4 className="text-base font-black text-white font-display mt-3">
-                {impact.isGovernmentVerified ? "Certified Societal Outcome" : "Awaiting Verification"}
+                {isVerified ? "Certified Societal Outcome" : "Awaiting Verification"}
               </h4>
               <p className="text-[11px] text-slate-400">
                 Department of Higher & Technical Education
               </p>
             </div>
 
-            {impact.isGovernmentVerified ? (
+            {isVerified ? (
               <div className="p-3.5 rounded-xl saas-panel border border-white/[0.08] space-y-2 text-xs">
                 <span className="text-slate-400 block text-[10px] font-semibold uppercase tracking-wider">Official Attestation:</span>
                 <p className="text-slate-200 italic leading-relaxed text-[11px]">
-                  "{impact.verificationNotes || "Officially verified on-ground."}"
+                  "{verificationNotes || "Officially verified on-ground."}"
                 </p>
-                <div className="pt-2 border-t border-white/[0.06] text-[10px] text-emerald-400 font-mono flex items-center justify-between">
-                  <span>Signatory: {impact.verificationSignatory || "State Authority"}</span>
-                  <span>{impact.verifiedAt ? new Date(impact.verifiedAt).toLocaleDateString() : ""}</span>
+                <div className="pt-2 border-t border-white/[0.06] text-[10px] text-emerald-400 font-mono flex items-center justify-between gap-2">
+                  <span className="truncate">Signatory: {verificationSignatory || "State Authority"}</span>
+                  <span className="shrink-0">{impact.verifiedAt ? new Date(impact.verifiedAt).toLocaleDateString() : ""}</span>
                 </div>
               </div>
             ) : (

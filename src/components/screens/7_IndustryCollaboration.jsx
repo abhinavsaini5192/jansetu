@@ -1,13 +1,13 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useJanSetu } from '../../context/JanSetuContext';
 import { useIndustryPartners } from '../../hooks/useIndustryPartners';
+import { industryService } from '../../services/industryService';
 import { Badge } from '../common/Badge';
 import { SkeletonCard } from '../states/SkeletonCard';
 import { EmptyState } from '../states/EmptyState';
 import { ErrorState } from '../states/ErrorState';
 import { 
-  Briefcase, 
   Handshake, 
   CheckCircle2, 
   ArrowRight, 
@@ -22,6 +22,11 @@ export const IndustryCollaboration = () => {
   const navigate = useNavigate();
 
   const [attachingId, setAttachingId] = useState(null);
+  const [attachedIds, setAttachedIds] = useState(() => industryService.getAttachedPartnerIds(activeProjectId));
+
+  useEffect(() => {
+    setAttachedIds(industryService.getAttachedPartnerIds(activeProjectId));
+  }, [activeProjectId]);
 
   const handleAttach = async (partner) => {
     if (!activeProjectId) {
@@ -31,7 +36,8 @@ export const IndustryCollaboration = () => {
 
     setAttachingId(partner.id);
     try {
-      await attachPartner(activeProjectId, partner.id, "CSR_GRANT_AND_MENTORSHIP");
+      await attachPartner(activeProjectId, partner.id, partner.supportType || "CSR_GRANT_AND_MENTORSHIP");
+      setAttachedIds(prev => (prev.includes(partner.id) ? prev : [...prev, partner.id]));
       showToast(`Partnership agreement initiated with ${partner.name}.`, "success");
     } catch (err) {
       showToast(err.message || "Failed to initiate partnership.", "error");
@@ -45,7 +51,7 @@ export const IndustryCollaboration = () => {
   };
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-in fade-in">
       
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 saas-panel p-6 sm:p-8 rounded-3xl relative overflow-hidden">
@@ -94,97 +100,134 @@ export const IndustryCollaboration = () => {
         />
       ) : (
         <div className="space-y-6">
-          {partners.map((ind) => (
-            <div 
-              key={ind.id}
-              className="saas-card rounded-2xl p-6 sm:p-8 border border-white/[0.08] relative overflow-hidden transition-all group"
-            >
-              {/* Specular Purple Top Accent Line */}
-              <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-purple-500 via-indigo-500 to-pink-500" />
+          {partners.map((ind) => {
+            const hqLocation = ind.headquarters || ind.hq;
+            const focusTags = Array.isArray(ind.focusAreas) && ind.focusAreas.length > 0
+              ? ind.focusAreas
+              : (typeof ind.focus === 'string' && ind.focus.trim()
+                ? ind.focus.replace(/,\s*and\s+/i, ', ').split(/\s*,\s*/).filter(Boolean)
+                : []);
+            const supportItems = Array.isArray(ind.offeredSupport) && ind.offeredSupport.length > 0
+              ? ind.offeredSupport
+              : (Array.isArray(ind.availableSupport) ? ind.availableSupport : []);
+            const isAttached = attachedIds.includes(ind.id);
 
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                
-                <div className="space-y-3">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant="purple" dot={true}>CSR / Industry Partner</Badge>
-                    {ind.headquarters && (
-                      <span className="text-[11px] text-slate-400 font-mono bg-black/40 px-2 py-0.5 rounded-md border border-white/[0.06]">
-                        HQ: {ind.headquarters}
-                      </span>
+            return (
+              <div 
+                key={ind.id}
+                className="saas-card rounded-2xl p-6 sm:p-8 border border-white/[0.08] relative overflow-hidden transition-all group"
+              >
+                {/* Specular Purple Top Accent Line */}
+                <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-purple-500 via-indigo-500 to-pink-500" />
+
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                  
+                  <div className="space-y-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge variant="purple" dot={true}>CSR / Industry Partner</Badge>
+                      {hqLocation && (
+                        <span className="text-[11px] text-slate-400 font-mono bg-black/40 px-2 py-0.5 rounded-md border border-white/[0.06]">
+                          HQ: {hqLocation}
+                        </span>
+                      )}
+                      {ind.allocatedJharkhand && (
+                        <span className="text-[11px] text-amber-300 font-mono bg-amber-500/10 px-2 py-0.5 rounded-md border border-amber-500/20">
+                          Jharkhand CSR: {ind.allocatedJharkhand}
+                        </span>
+                      )}
+                      {ind.matchScore !== undefined && (
+                        <span className="text-xs text-emerald-400 font-bold font-mono">{ind.matchScore}% Domain Fit</span>
+                      )}
+                    </div>
+
+                    <h3 className="text-xl font-bold text-white group-hover:text-purple-300 transition-colors font-display">
+                      {ind.name}
+                    </h3>
+
+                    {focusTags.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {focusTags.map((f, idx) => (
+                          <span key={idx} className="text-[11px] px-2.5 py-0.5 rounded-full bg-white/[0.04] text-slate-300 border border-white/[0.06]">
+                            {f}
+                          </span>
+                        ))}
+                      </div>
                     )}
-                    {ind.matchScore !== undefined && (
-                      <span className="text-xs text-emerald-400 font-bold font-mono">{ind.matchScore}% Domain Fit</span>
+
+                    {/* Offered Support Chips */}
+                    {supportItems.length > 0 && (
+                      <div className="pt-2 space-y-2">
+                        <span className="text-xs font-semibold text-slate-300 block uppercase tracking-wider">Committed Support Offerings:</span>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                          {supportItems.map((sup, idx) => {
+                            const label = typeof sup === 'object' && sup !== null
+                              ? (sup.type || "Support")
+                              : (ind.supportType ? ind.supportType.replace(/_/g, ' ') : "Committed Support");
+                            const detail = typeof sup === 'object' && sup !== null ? (sup.details || "") : sup;
+                            return (
+                              <div key={idx} className="p-3.5 rounded-xl saas-card space-y-1">
+                                <strong className="text-purple-400 block text-[11px] uppercase tracking-wider font-semibold">{label}</strong>
+                                <p className="text-slate-300 text-[11px] leading-relaxed">{detail}</p>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Mentor / Nodal Contact details */}
+                    {(ind.mentor || ind.contactPerson) && (
+                      <div className="p-3.5 rounded-xl saas-card flex items-center space-x-3 text-xs">
+                        <div className="p-2 rounded-lg bg-purple-500/15 border border-purple-500/25 text-purple-300">
+                          <UserCheck className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <p className="text-slate-200 font-semibold">
+                            {ind.mentor ? `Assigned Mentor: ${ind.mentor.name}` : `CSR Nodal Lead: ${ind.contactPerson}`}
+                          </p>
+                          <p className="text-slate-400 text-[11px]">
+                            {ind.mentor
+                              ? `${ind.mentor.title || ""} ${ind.mentor.organization ? `• ${ind.mentor.organization}` : ""}`
+                              : `${ind.email || ""}${ind.activeProjects ? ` • ${ind.activeProjects} Active Projects` : ""}`}
+                          </p>
+                        </div>
+                      </div>
+                    )}
+
+                  </div>
+
+                  {/* Right Action Column */}
+                  <div className="flex flex-col items-start lg:items-end justify-between gap-4 shrink-0 pt-4 lg:pt-0 border-t lg:border-t-0 border-white/[0.08]">
+                    {isAttached ? (
+                      <div className="w-full sm:w-auto px-5 py-3 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-xs font-bold flex items-center justify-center space-x-2">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                        <span>Partnership Initiated</span>
+                      </div>
+                    ) : (
+                      <button
+                        onClick={() => handleAttach(ind)}
+                        disabled={attachingId === ind.id}
+                        className="w-full sm:w-auto px-6 py-3 rounded-xl btn-saas-purple text-xs font-bold flex items-center justify-center space-x-2 disabled:opacity-50"
+                      >
+                        {attachingId === ind.id ? (
+                          <>
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                            <span>Connecting...</span>
+                          </>
+                        ) : (
+                          <>
+                            <Handshake className="w-4 h-4" />
+                            <span>Request Partnership</span>
+                          </>
+                        )}
+                      </button>
                     )}
                   </div>
 
-                  <h3 className="text-xl font-bold text-white group-hover:text-purple-300 transition-colors font-display">
-                    {ind.name}
-                  </h3>
-
-                  {Array.isArray(ind.focusAreas) && ind.focusAreas.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5">
-                      {ind.focusAreas.map((f, idx) => (
-                        <span key={idx} className="text-[11px] px-2.5 py-0.5 rounded-full bg-white/[0.04] text-slate-300 border border-white/[0.06]">
-                          {f}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-
-                  {/* Offered Support Chips */}
-                  {Array.isArray(ind.offeredSupport) && ind.offeredSupport.length > 0 && (
-                    <div className="pt-2 space-y-2">
-                      <span className="text-xs font-semibold text-slate-300 block uppercase tracking-wider">Committed Support Offerings:</span>
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                        {ind.offeredSupport.map((sup, idx) => (
-                          <div key={idx} className="p-3.5 rounded-xl saas-card space-y-1">
-                            <strong className="text-purple-400 block text-[11px] uppercase tracking-wider font-semibold">{sup.type || "Support"}</strong>
-                            <p className="text-slate-300 text-[11px] leading-relaxed">{sup.details || sup}</p>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Mentor details */}
-                  {ind.mentor && (
-                    <div className="p-3.5 rounded-xl saas-card flex items-center space-x-3 text-xs">
-                      <div className="p-2 rounded-lg bg-purple-500/15 border border-purple-500/25 text-purple-300">
-                        <UserCheck className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <p className="text-slate-200 font-semibold">Assigned Mentor: {ind.mentor.name}</p>
-                        <p className="text-slate-400 text-[11px]">{ind.mentor.title} {ind.mentor.organization ? `• ${ind.mentor.organization}` : ""}</p>
-                      </div>
-                    </div>
-                  )}
-
                 </div>
-
-                {/* Right Action Column */}
-                <div className="flex flex-col items-start lg:items-end justify-between gap-4 shrink-0 pt-4 lg:pt-0 border-t lg:border-t-0 border-white/[0.08]">
-                  <button
-                    onClick={() => handleAttach(ind)}
-                    disabled={attachingId === ind.id}
-                    className="w-full sm:w-auto px-6 py-3 rounded-xl btn-saas-purple text-xs font-bold flex items-center justify-center space-x-2 disabled:opacity-50"
-                  >
-                    {attachingId === ind.id ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        <span>Connecting...</span>
-                      </>
-                    ) : (
-                      <>
-                        <Handshake className="w-4 h-4" />
-                        <span>Request Partnership</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 

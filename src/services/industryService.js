@@ -2,6 +2,29 @@ import { apiClient } from "../api/client";
 import { ENDPOINTS } from "../api/endpoints";
 import { SEED_INDUSTRY_PARTNERS } from "../data/seedData";
 
+const PARTNERSHIPS_KEY = "jansetu_project_partnerships";
+
+function getStoredPartnerships() {
+  try {
+    const raw = localStorage.getItem(PARTNERSHIPS_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch (e) {
+    return {};
+  }
+}
+
+function saveStoredPartnership(projectId, partnerId, record) {
+  try {
+    const existing = getStoredPartnerships();
+    const list = Array.isArray(existing[projectId]) ? existing[projectId] : [];
+    const updated = [record, ...list.filter(p => p.partnerId !== partnerId)];
+    existing[projectId] = updated;
+    localStorage.setItem(PARTNERSHIPS_KEY, JSON.stringify(existing));
+  } catch (e) {
+    console.warn("Storage error saving partnership:", e);
+  }
+}
+
 export const industryService = {
   async getPartners(params = {}) {
     try {
@@ -25,20 +48,32 @@ export const industryService = {
     }
   },
 
+  getAttachedPartnerIds(projectId) {
+    if (!projectId) return [];
+    const stored = getStoredPartnerships();
+    const list = stored[projectId];
+    return Array.isArray(list) ? list.map(p => p.partnerId) : [];
+  },
+
   async attachPartner(projectId, partnerId, supportType) {
     if (!projectId || !partnerId) throw new Error("Project ID and Partner ID are required");
+    const attachmentRecord = {
+      success: true,
+      message: "CSR partnership agreement recorded.",
+      projectId,
+      partnerId,
+      supportType,
+      attachedAt: new Date().toISOString()
+    };
+
     try {
-      return await apiClient.post(ENDPOINTS.INDUSTRY.ATTACH(projectId), { partnerId, supportType });
+      const res = await apiClient.post(ENDPOINTS.INDUSTRY.ATTACH(projectId), { partnerId, supportType });
+      saveStoredPartnership(projectId, partnerId, attachmentRecord);
+      return res;
     } catch (err) {
       console.warn("Backend partner attachment unavailable. Recording agreement locally.");
-      return {
-        success: true,
-        message: "CSR partnership agreement recorded.",
-        projectId,
-        partnerId,
-        supportType,
-        attachedAt: new Date().toISOString()
-      };
+      saveStoredPartnership(projectId, partnerId, attachmentRecord);
+      return attachmentRecord;
     }
   },
 };
